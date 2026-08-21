@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공고 찾기</title>
+  <style>
+    :root { --ink:#17191d; --muted:#69707a; --line:#e4e7eb; --paper:#fff; --wash:#f6f7f8; --point:#1769e0; --point-soft:#eaf2ff; --closed:#8a3f31; --closed-soft:#fff0ed; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--wash); color:var(--ink); font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    button { font:inherit; cursor:pointer; }
+    .app { max-width:1120px; margin:0 auto; padding:40px 24px 72px; }
+    header { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:0 4px 28px; }
+    h1 { margin:0; font-size:32px; letter-spacing:-1.4px; }
+    .subtitle { margin:8px 0 0; color:var(--muted); font-size:15px; }
+    .count { color:var(--muted); font-size:14px; white-space:nowrap; }
+    .filters { background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:22px; }
+    .filter-group + .filter-group { margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }
+    .filter-label { display:block; margin-bottom:10px; font-size:13px; font-weight:700; }
+    .filter-row { display:flex; gap:8px; flex-wrap:wrap; }
+    .filter { min-height:38px; padding:8px 13px; background:#fff; color:#414750; border:1px solid #d5d9df; border-radius:9px; font-size:14px; }
+    .filter[aria-pressed="true"] { color:#0951b2; border-color:#7daff5; background:var(--point-soft); font-weight:700; }
+    .filter.include { margin-left:auto; }
+    .results-head { display:flex; justify-content:space-between; align-items:center; margin:32px 4px 13px; }
+    .results-head h2 { margin:0; font-size:18px; letter-spacing:-.5px; }
+    .sort-note { color:var(--muted); font-size:13px; }
+    .list { display:grid; gap:12px; }
+    .job { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:22px 24px; display:grid; grid-template-columns:1fr auto; gap:20px; transition:border-color .15s, transform .15s; }
+    .job:hover { border-color:#aab2bd; transform:translateY(-1px); }
+    .job.closed { background:#fcfcfc; }
+    .job-top { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .company { font-size:14px; color:#4e555f; font-weight:600; }
+    .badge { display:inline-flex; align-items:center; min-height:24px; padding:3px 8px; background:var(--point-soft); color:#155fc9; border-radius:6px; font-size:12px; font-weight:700; }
+    .badge.closed { color:var(--closed); background:var(--closed-soft); }
+    .job h3 { margin:9px 0 15px; font-size:19px; letter-spacing:-.55px; }
+    .details { display:flex; flex-wrap:wrap; gap:8px 18px; color:var(--muted); font-size:13px; }
+    .details span { position:relative; }
+    .details span + span::before { content:""; position:absolute; left:-10px; top:5px; width:3px; height:3px; border-radius:50%; background:#b5bbc3; }
+    .deadline { align-self:center; min-width:104px; text-align:right; color:var(--muted); font-size:13px; line-height:1.55; }
+    .deadline strong { display:block; color:var(--ink); font-size:15px; }
+    .closed .deadline strong { color:var(--closed); }
+    .empty { display:none; padding:54px 20px; color:var(--muted); text-align:center; background:var(--paper); border:1px dashed #cbd1d8; border-radius:14px; }
+    @media (max-width:680px) { .app { padding:28px 16px 52px; } header { display:block; padding-bottom:22px; } h1 { font-size:27px; } .count { display:block; margin-top:13px; } .filters { padding:17px; border-radius:13px; } .filter.include { margin-left:0; } .results-head { margin-top:25px; } .sort-note { display:none; } .job { display:block; padding:19px; } .job h3 { font-size:17px; margin-bottom:13px; } .deadline { margin-top:15px; text-align:left; } .deadline strong { display:inline; margin-right:5px; } .details span + span::before { display:none; } .details { gap:6px 13px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>공고 찾기</h1>
+        <p class="subtitle">지원할 공고를 빠르게 골라보세요.</p>
+      </div>
+      <span class="count" id="count" aria-live="polite"></span>
+    </header>
+
+    <section class="filters" aria-label="공고 필터">
+      <div class="filter-group">
+        <span class="filter-label">고용 형태</span>
+        <div class="filter-row">
+          <button class="filter" type="button" data-filter="employment" data-value="인턴" aria-pressed="false">인턴</button>
+          <button class="filter" type="button" data-filter="employment" data-value="신입 정규직" aria-pressed="false">신입 정규직</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">우선 조건</span>
+        <div class="filter-row">
+          <button class="filter" type="button" data-filter="region" data-value="대전·세종·충남권" aria-pressed="false">대전·세종·충남권</button>
+          <button class="filter" type="button" data-filter="company" data-value="대기업·공공기관" aria-pressed="false">대기업·공공기관</button>
+          <button class="filter" type="button" data-filter="eligibility" data-value="재학생·졸업예정자 모두 가능" aria-pressed="false">재학생·졸업예정자 모두 가능</button>
+          <button class="filter include" type="button" data-filter="closed" aria-pressed="true">마감 공고 포함</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="results-head">
+      <h2>공고 목록</h2>
+      <span class="sort-note">우선 조건에 맞는 공고가 먼저 보입니다</span>
+    </div>
+    <section class="list" id="job-list" aria-label="공고 목록"></section>
+    <div class="empty" id="empty">선택한 조건에 맞는 공고가 없습니다.</div>
+  </main>
+
+  <script>
+    const jobs = [
+      { company: '한빛공사', title: '2026년 하반기 체험형 인턴', employment: '인턴', region: '대전·세종·충남권', companyType: '공공기관', eligibility: '재학생·졸업예정자 모두 가능', deadline: '8월 28일', closed: false },
+      { company: '가온그룹', title: '2026년 신입사원 공개채용', employment: '신입 정규직', region: '대전·세종·충남권', companyType: '대기업', eligibility: '재학생·졸업예정자 모두 가능', deadline: '9월 2일', closed: false },
+      { company: '늘봄연구원', title: '청년인턴 채용', employment: '인턴', region: '대전·세종·충남권', companyType: '공공기관', eligibility: '재학생 가능', deadline: '8월 20일', closed: true },
+      { company: '새론주식회사', title: '신입 정규직 채용', employment: '신입 정규직', region: '수도권', companyType: '중견기업', eligibility: '졸업예정자 가능', deadline: '9월 5일', closed: false },
+      { company: '미래공단', title: '체험형 인턴 모집', employment: '인턴', region: '수도권', companyType: '공공기관', eligibility: '재학생·졸업예정자 모두 가능', deadline: '8월 16일', closed: true }
+    ];
+    const active = { employment: new Set(), region: false, company: false, eligibility: false, closed: true };
+    const list = document.getElementById('job-list');
+    const count = document.getElementById('count');
+    const empty = document.getElementById('empty');
+
+    function isPriority(job) {
+      return job.employment === '인턴' || job.employment === '신입 정규직' || job.region === '대전·세종·충남권' || ['대기업', '공공기관'].includes(job.companyType) || job.eligibility === '재학생·졸업예정자 모두 가능';
+    }
+    function render() {
+      const filtered = jobs.filter(job => {
+        const employmentOK = active.employment.size === 0 || active.employment.has(job.employment);
+        const regionOK = !active.region || job.region === '대전·세종·충남권';
+        const companyOK = !active.company || ['대기업', '공공기관'].includes(job.companyType);
+        const eligibilityOK = !active.eligibility || job.eligibility === '재학생·졸업예정자 모두 가능';
+        return employmentOK && regionOK && companyOK && eligibilityOK && (active.closed || !job.closed);
+      }).sort((a, b) => Number(isPriority(b)) - Number(isPriority(a)));
+      count.textContent = `총 ${filtered.length}개 공고`;
+      list.innerHTML = filtered.map(job => `
+        <article class="job ${job.closed ? 'closed' : ''}">
+          <div>
+            <div class="job-top"><span class="company">${job.company}</span>${job.closed ? '<span class="badge closed">마감</span>' : ''}</div>
+            <h3>${job.title}</h3>
+            <div class="details"><span>${job.employment}</span><span>${job.region}</span><span>${job.companyType}</span><span>${job.eligibility}</span></div>
+          </div>
+          <div class="deadline"><strong>${job.closed ? '마감됨' : '마감'}</strong>${job.deadline}</div>
+        </article>`).join('');
+      empty.style.display = filtered.length ? 'none' : 'block';
+    }
+    document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
+      const { filter, value } = button.dataset;
+      if (filter === 'employment') {
+        active.employment.has(value) ? active.employment.delete(value) : active.employment.add(value);
+        button.setAttribute('aria-pressed', String(active.employment.has(value)));
+      } else {
+        active[filter] = !active[filter];
+        button.setAttribute('aria-pressed', String(active[filter]));
+      }
+      render();
+    }));
+    render();
+  </script>
+</body>
+</html>

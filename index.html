@@ -81,17 +81,32 @@
   </main>
 
   <script>
-    const jobs = [
-      { company: '한빛공사', title: '2026년 하반기 체험형 인턴', employment: '인턴', region: '대전·세종·충남권', companyType: '공공기관', eligibility: '재학생·졸업예정자 모두 가능', deadline: '8월 28일', closed: false },
-      { company: '가온그룹', title: '2026년 신입사원 공개채용', employment: '신입 정규직', region: '대전·세종·충남권', companyType: '대기업', eligibility: '재학생·졸업예정자 모두 가능', deadline: '9월 2일', closed: false },
-      { company: '늘봄연구원', title: '청년인턴 채용', employment: '인턴', region: '대전·세종·충남권', companyType: '공공기관', eligibility: '재학생 가능', deadline: '8월 20일', closed: true },
-      { company: '새론주식회사', title: '신입 정규직 채용', employment: '신입 정규직', region: '수도권', companyType: '중견기업', eligibility: '졸업예정자 가능', deadline: '9월 5일', closed: false },
-      { company: '미래공단', title: '체험형 인턴 모집', employment: '인턴', region: '수도권', companyType: '공공기관', eligibility: '재학생·졸업예정자 모두 가능', deadline: '8월 16일', closed: true }
-    ];
+    let jobs = [];
     const active = { employment: new Set(), region: false, company: false, eligibility: false, closed: true };
     const list = document.getElementById('job-list');
     const count = document.getElementById('count');
     const empty = document.getElementById('empty');
+
+    function formatDeadline(value) {
+      if (!value || !/^\d{8}$/.test(value)) return '';
+      const [, , month, day] = value.match(/^(\d{4})(\d{2})(\d{2})$/);
+      return `${Number(month)}월 ${Number(day)}일`;
+    }
+
+    function toCardJob(job) {
+      const recruitment = job.recrutSeNm || '';
+      const hireType = job.hireTypeNmLst || '';
+      return {
+        company: job.instNm || '',
+        title: job.recrutPbancTtl || '',
+        employment: hireType.includes('청년인턴') ? '인턴' : (recruitment.includes('신입') ? '신입 정규직' : ''),
+        region: job.workRgnNmLst || '',
+        companyType: '',
+        eligibility: '',
+        deadline: formatDeadline(job.pbancEndYmd),
+        closed: job.ongoingYn !== 'Y'
+      };
+    }
 
     function isPriority(job) {
       return job.employment === '인턴' || job.employment === '신입 정규직' || job.region === '대전·세종·충남권' || ['대기업', '공공기관'].includes(job.companyType) || job.eligibility === '재학생·졸업예정자 모두 가능';
@@ -127,7 +142,16 @@
       }
       render();
     }));
-    render();
+    fetch('jobs.json')
+      .then(response => {
+        if (!response.ok) throw new Error('공고 데이터를 불러오지 못했습니다.');
+        return response.json();
+      })
+      .then(data => {
+        jobs = data.map(toCardJob);
+        render();
+      })
+      .catch(() => render());
   </script>
 </body>
 </html>
